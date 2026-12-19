@@ -1575,11 +1575,12 @@ static void __nocfi type_attribute_bounds_av(struct policydb *policydb, struct c
         tcontextp = &lo_tcontext;
     }
 
-    if (context_struct_compute_av_fn) {
-        context_struct_compute_av_fn(policydb, scontext, tcontext, tclass, avd, NULL);
-    } else {
+    #if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 17, 0) || defined(KSU_COMPAT_USE_SELINUX_STATE)
+    if (context_struct_compute_av_fn)
+        context_struct_compute_av_fn(policydb, &lo_scontext, tcontextp, tclass, &lo_avd, NULL);
+    else
+#endif
         ksu_context_struct_compute_av_fallback(policydb, &lo_scontext, tcontextp, tclass, &lo_avd, NULL);
-    }
 
     masked = ~lo_avd.allowed & avd->allowed;
 
@@ -1916,11 +1917,12 @@ static __nocfi void ksu_security_compute_av_user(struct policydb *policydb, stru
         goto out;
     }
 
-    if (context_struct_compute_av_fn) {
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 17, 0) || defined(KSU_COMPAT_USE_SELINUX_STATE)
+    if (context_struct_compute_av_fn)
         context_struct_compute_av_fn(policydb, scontext, tcontext, tclass, avd, NULL);
-    } else {
+    else
+#endif
         ksu_context_struct_compute_av_fallback(policydb, scontext, tcontext, tclass, avd, NULL);
-    }
 out:
     return;
 allow:
